@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>오늘의 포커스 대시보드</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts - Inter & Noto Sans KR -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans KR', sans-serif;
+            background: radial-gradient(circle at 50% 50%, #1e1b4b 0%, #0f172a 100%);
+        }
+        .glass {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .glass-highlight {
+            background: rgba(99, 102, 241, 0.15);
+            border: 1px solid rgba(99, 102, 241, 0.3);
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.5);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(99, 102, 241, 0.5);
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body class="min-h-screen text-slate-100 flex flex-col justify-between p-4 md:p-8 selection:bg-indigo-500 selection:text-white">
+
+    <!-- Header -->
+    <header class="max-w-6xl w-full mx-auto flex flex-col md:flex-row justify-between items-center gap-4 mb-8">
+        <div class="flex items-center gap-3">
+            <div class="p-2.5 bg-indigo-600 rounded-2xl shadow-lg shadow-indigo-500/30 animate-pulse">
+                <i data-lucide="compass" class="w-8 h-8 text-white"></i>
+            </div>
+            <div>
+                <h1 class="text-2xl font-bold tracking-tight bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400 bg-clip-text text-transparent">MY DAY FOCUS</h1>
+                <p class="text-xs text-slate-400">오늘 하루도 차분하게, 그리고 의미 있게</p>
+            </div>
+        </div>
+
+        <!-- Real-time Clock & Date -->
+        <div class="glass px-5 py-2.5 rounded-2xl flex items-center gap-4 shadow-xl">
+            <div class="text-right">
+                <div id="current-date" class="text-xs text-indigo-300 font-medium">2026년 6월 8일 월요일</div>
+                <div id="current-time" class="text-xl font-bold font-mono tracking-wider text-slate-100">15:21:36</div>
+            </div>
+            <div class="w-[1px] h-8 bg-slate-700"></div>
+            <div class="text-center">
+                <span id="greeting-icon" class="text-xl">☀️</span>
+                <span id="greeting-text" class="text-xs block text-slate-400">반가워요!</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Grid -->
+    <main class="max-w-6xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 flex-grow mb-8">
+        
+        <!-- Left Side: Quote, Timer, Mood Tracker (5 Cols) -->
+        <section class="lg:col-span-5 flex flex-col gap-6">
+            
+            <!-- Random Quote Widget -->
+            <div class="glass rounded-3xl p-6 shadow-xl relative overflow-hidden group">
+                <div class="absolute -right-8 -bottom-8 opacity-5 text-indigo-400 transition-transform duration-500 group-hover:scale-110">
+                    <i data-lucide="quote" class="w-32 h-32"></i>
+                </div>
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-xs font-semibold text-indigo-400 uppercase tracking-widest">오늘의 한 줄 생각</span>
+                    <button onclick="refreshQuote()" class="text-slate-400 hover:text-indigo-400 transition-colors duration-200">
+                        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                    </button>
+                </div>
+                <p id="quote-text" class="text-base md:text-lg text-slate-100 leading-relaxed font-medium">"계획 없는 목표는 단지 바람에 불과하다."</p>
+                <p id="quote-author" class="text-xs text-slate-400 mt-2 text-right">- 앙투안 드 생텍쥐페리</p>
+            </div>
+
+            <!-- Pomodoro/Focus Timer Widget -->
+            <div class="glass rounded-3xl p-6 shadow-xl flex flex-col justify-between relative overflow-hidden">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="flex items-center gap-2">
+                        <span class="p-1.5 bg-rose-500/20 text-rose-400 rounded-lg">
+                            <i data-lucide="timer" class="w-4 h-4"></i>
+                        </span>
+                        <span class="text-sm font-semibold text-slate-200">포커스 타이머</span>
+                    </div>
+                    <!-- Mode toggles -->
+                    <div class="flex gap-1 bg-slate-800 p-1 rounded-xl">
+                        <button onclick="setTimerMode('focus')" id="mode-focus" class="px-3 py-1 text-xs rounded-lg bg-indigo-600 text-white font-medium transition-all">집중 (25m)</button>
+                        <button onclick="setTimerMode('break')" id="mode-break" class="px-3 py-1 text-xs rounded-lg text-slate-400 hover:text-slate-200 font-medium transition-all">휴식 (5m)</button>
+                    </div>
+                </div>
+
+                <!-- Timer Display -->
+                <div class="flex flex-col items-center justify-center my-4">
+                    <div class="relative w-44 h-44 flex items-center justify-center">
+                        <!-- Progress Circle -->
+                        <svg class="w-full h-full transform -rotate-90">
+                            <circle cx="88" cy="88" r="80" stroke="rgba(255, 255, 255, 0.05)" stroke-width="6" fill="transparent"/>
+                            <circle id="timer-progress" cx="88" cy="88" r="80" stroke="#6366f1" stroke-width="8" stroke-dasharray="502.6" stroke-dashoffset="0" stroke-linecap="round" fill="transparent" class="transition-all duration-100"/>
+                        </svg>
+                        <div class="absolute flex flex-col items-center">
+                            <span id="timer-time" class="text-4xl font-bold font-mono text-slate-100 tracking-tight">25:00</span>
+                            <span id="timer-status-text" class="text-[10px] text-slate-400 uppercase tracking-widest mt-1">집중하세요</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Timer Controls -->
+                <div class="flex gap-2">
+                    <button id="btn-timer-toggle" onclick="toggleTimer()" class="flex-grow py-3 bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white rounded-xl font-medium shadow-lg shadow-indigo-600/20 transition-all flex items-center justify-center gap-2">
+                        <i id="icon-timer-play" data-lucide="play" class="w-4 h-4"></i>
+                        <span id="text-timer-play">타이머 시작</span>
+                    </button>
+                    <button onclick="resetTimer()" class="px-4 bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-300 hover:text-white rounded-xl transition-all flex items-center justify-center">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Daily Mood & Journal Widget -->
+            <div class="glass rounded-3xl p-6 shadow-xl">
+                <h3 class="text-sm font-semibold text-slate-200 mb-4 flex items-center gap-2">
+                    <span class="p-1.5 bg-amber-500/20 text-amber-400 rounded-lg">
+                        <i data-lucide="smile" class="w-4 h-4"></i>
+                    </span>
+                    오늘 나의 기분과 일기
+                </h3>
+                
+                <!-- Mood Buttons -->
+                <div class="grid grid-cols-5 gap-2 mb-4">
+                    <button onclick="selectMood('happy')" id="mood-happy" class="flex flex-col items-center gap-1 p-2 rounded-2xl bg-slate-800/40 border border-transparent hover:bg-slate-800 hover:scale-105 transition-all">
+                        <span class="text-2xl">😊</span>
+                        <span class="text-[10px] text-slate-400">좋음</span>
+                    </button>
+                    <button onclick="selectMood('calm')" id="mood-calm" class="flex flex-col items-center gap-1 p-2 rounded-2xl bg-slate-800/40 border border-transparent hover:bg-slate-800 hover:scale-105 transition-all">
+                        <span class="text-2xl">😌</span>
+                        <span class="text-[10px] text-slate-400">평온</span>
+                    </button>
+                    <button onclick="selectMood('tired')" id="mood-tired" class="flex flex-col items-center gap-1 p-2 rounded-2xl bg-slate-800/40 border border-transparent hover:bg-slate-800 hover:scale-105 transition-all">
+                        <span class="text-2xl">🥱</span>
+                        <span class="text-[10px] text-slate-400">피곤</span>
+                    </button>
+                    <button onclick="selectMood('sad')" id="mood-sad" class="flex flex-col items-center gap-1 p-2 rounded-2xl bg-slate-800/40 border border-transparent hover:bg-slate-800 hover:scale-105 transition-all">
+                        <span class="text-2xl">😢</span>
+                        <span class="text-[10px] text-slate-400">슬픔</span>
+                    </button>
+                    <button onclick="selectMood('stressed')" id="mood-stressed" class="flex flex-col items-center gap-1 p-2 rounded-2xl bg-slate-800/40 border border-transparent hover:bg-slate-800 hover:scale-105 transition-all">
+                        <span class="text-2xl">🤯</span>
+                        <span class="text-[10px] text-slate-400">스트레스</span>
+                    </button>
+                </div>
+
+                <!-- Daily Memo Input -->
+                <div class="relative">
+                    <textarea id="daily-journal" rows="3" placeholder="오늘 일어난 특별한 일이나 느낌을 짧게 적어보세요..." class="w-full bg-slate-900/50 border border-slate-700/50 rounded-2xl p-3 text-sm text-slate-200 placeholder-slate-500 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 focus:outline-none resize-none transition-all"></textarea>
+                    <button onclick="saveJournal()" class="absolute bottom-3 right-3 p-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-medium shadow-md transition-colors flex items-center gap-1">
+                        <i data-lucide="save" class="w-3.5 h-3.5"></i>
+                        저장
+                    </button>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- Right Side: Comprehensive Planner & To-Do List (7 Cols) -->
+        <section class="lg:col-span-7 flex flex-col gap-6">
+            
+            <!-- Complete To-Do Card -->
+            <div class="glass rounded-3xl p-6 shadow-xl flex-grow flex flex-col">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                    <div>
+                        <h2 class="text-lg font-semibold text-slate-100 flex items-center gap-2">
+                            <span class="p-1.5 bg-indigo-500/20 text-indigo-400 rounded-lg">
+                                <i data-lucide="check-square" class="w-5 h-5"></i>
+                            </span>
+                            오늘의 할 일 리스트
+                        </h2>
+                        <p class="text-xs text-slate-400 mt-1">목표를 설정하고 작은 행동부터 실천하세요</p>
+                    </div>
+
+                    <!-- Filter States -->
+                    <div class="flex gap-1 bg-slate-800/80 p-1 rounded-xl self-start sm:self-auto">
+                        <button onclick="filterTasks('all')" id="filter-all" class="px-3 py-1.5 text-xs rounded-lg bg-indigo-600 text-white font-medium transition-all">전체</button>
+                        <button onclick="filterTasks('active')" id="filter-active" class="px-3 py-1.5 text-xs rounded-lg text-slate-400 hover:text-slate-200 font-medium transition-all">진행 중</button>
+                        <button onclick="filterTasks('completed')" id="filter-completed" class="px-3 py-1.5 text-xs rounded-lg text-slate-400 hover:text-slate-200 font-medium transition-all">완료</button>
+                    </div>
+                </div>
+
+                <!-- Progress Tracker -->
+                <div class="bg-slate-800/30 border border-slate-800 rounded-2xl p-4 mb-6">
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-xs text-slate-400">진행도 분석</span>
+                        <span id="progress-percent" class="text-xs font-bold text-indigo-400">0% 완료 (0/0)</span>
+                    </div>
+                    <div class="w-full bg-slate-950 h-2.5 rounded-full overflow-hidden">
+                        <div id="progress-bar" class="bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 h-full w-[0%] transition-all duration-500 ease-out rounded-full"></div>
+                    </div>
+                </div>
+
+                <!-- Add Task Form -->
+                <form id="add-task-form" onsubmit="addTask(event)" class="flex gap-2 mb-6">
+                    <input type="text" id="task-input" placeholder="새로운 할 일을 입력해 주세요..." required class="flex-grow bg-slate-900/60 border border-slate-700/50 rounded-2xl px-4 py-3 text-sm text-slate-200 placeholder-slate-500 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 focus:outline-none transition-all">
+                    <button type="submit" class="px-5 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-semibold rounded-2xl shadow-lg shadow-indigo-600/15 flex items-center gap-1.5 active:scale-95 transition-all">
+                        <i data-lucide="plus" class="w-5 h-5"></i>
+                        등록
+                    </button>
+                </form>
+
+                <!-- Task List Area -->
+                <div class="flex-grow overflow-y-auto max-h-[360px] pr-1">
+                    <ul id="task-list" class="space-y-3">
+                        <!-- Dynamic items generated by JS will appear here -->
+                    </ul>
+                    <!-- Empty State -->
+                    <div id="empty-state" class="flex flex-col items-center justify-center py-12 text-center">
+                        <div class="p-4 bg-slate-800/40 rounded-full mb-3 text-slate-500">
+                            <i data-lucide="check-circle-2" class="w-10 h-10"></i>
+                        </div>
+                        <h4 class="text-sm font-semibold text-slate-300">리스트가 텅 비어 있습니다</h4>
+                        <p class="text-xs text-slate-500 mt-1">할 일을 새로 추가해 생산적인 하루를 꾸려보세요!</p>
+                    </div>
+                </div>
+
+                <!-- Clear Completed Button -->
+                <div class="border-t border-slate-800 mt-6 pt-4 flex justify-between items-center">
+                    <span id="items-left-count" class="text-xs text-slate-400">0개의 할 일이 남아있습니다</span>
+                    <button onclick="clearCompletedTasks()" class="text-xs text-rose-400 hover:text-rose-300 transition-colors flex items-center gap-1">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        완료 항목 삭제
+                    </button>
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- Custom Notifications / Toast Container -->
+    <div id="toast-container" class="fixed bottom-6 right-6 z-50 flex flex-col gap-2"></div>
+
+    <!-- Footer -->
+    <footer class="max-w-6xl w-full mx-auto text-center text-xs text-slate-500 pt-4 border-t border-slate-900">
+        <p>© 2026 My Day Focus. Created with Modern Web Technologies.</p>
+        <p class="mt-1">로컬 드라이브에 실시간으로 데이터가 보존됩니다.</p>
+    </footer>
+
+    <script>
+        // ----------------- State Management -----------------
+        let tasks = [];
+        let currentFilter = 'all';
+        let activeMood = '';
+        
+        // Timer Variables
+        let timerInterval = null;
+        let timerSeconds = 25 * 60; // 25 minutes default
+        let isTimerRunning = false;
+        let timerMode = 'focus'; // 'focus' or 'break'
+
+        // ----------------- Quotes Pool -----------------
+        const quotes = [
+            { text: "계획 없는 목표는 단지 바람에 불과하다.", author: "앙투안 드 생텍쥐페리" },
+            { text: "어제와 똑같이 살면서 다른 미래를 기대하는 것은 정신병 초기 증세이다.", author: "알베르트 아인슈타인" },
+            { text: "가장 탁월한 성취는 늘 그만두고 싶은 마음을 이겨냈을 때 온다.", author: "미상" },
+            { text: "끝까지 가는 사람은 똑똑한 사람도 아니요, 재능이 뛰어난 사람도 아니며, 다만 포기하지 않는 사람이다.", author: "미상" },
+            { text: "작은 일이라도 완벽하게 해내는 습관이 더 위대한 길을 만든다.", author: "아리스토텔레스" },
+            { text: "우리가 직면하는 문제들은 그것이 발생한 동일한 수준의 생각으로는 해결될 수 없다.", author: "알베르트 아인슈타인" },
+            { text: "당신이 할 수 있다고 믿든 할 수 없다고 믿든, 당신이 믿는 대로 될 것이다.", author: "헨리 포드" }
+        ];
+
+        // ----------------- Core Initialization -----------------
+        window.onload = function() {
+            // Initialize Lucide Icons
+            lucide.createIcons();
+            
+            // Load saved data
+            loadTasks();
+            loadMoodAndJournal();
+            
+            // Update initial UI
+            renderTasks();
+            updateClock();
+            refreshQuote();
+            
+            // Start real-time clock loop
+            setInterval(updateClock, 1000);
+            
+            // Setup timer initial text
+            updateTimerDisplay();
+        };
+
+        // ----------------- Real-time Clock & Greetings -----------------
+        function updateClock() {
+            const now = new Date();
+            
+            // Date formatting
+            const options = { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' };
+            document.getElementById('current-date').textContent = now.toLocaleDateString('ko-KR', options);
+            
+            // Time formatting
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const seconds = String(now.getSeconds()).padStart(2, '0');
+            document.getElementById('current-time').textContent = `${hours}:${minutes}:${seconds}`;
+
+            // Greetings Based on hours
+            const hr = now.getHours();
+            let greeting = '반가워요!';
+            let icon = '☀️';
+            
+            if (hr >= 5 && hr < 11) {
+                greeting = '활기찬 아침이에요!';
+                icon = '🌅';
+            } else if (hr >= 11 && hr < 17) {
+                greeting = '멋진 오후 보내세요!';
+                icon = '☀️';
+            } else if (hr >= 17 && hr < 22) {
+                greeting = '하루가 차분해지는 저녁입니다.';
+                icon = '🌆';
+            } else {
+                greeting = '수고 많으셨어요, 포근한 밤 되세요.';
+                icon = '🌙';
+            }
+            
+            document.getElementById('greeting-icon').textContent = icon;
+            document.getElementById('greeting-text').textContent = greeting;
+        }
+
+        // ----------------- Quote Generator -----------------
+        function refreshQuote() {
+            const randomIndex = Math.floor(Math.random() * quotes.length);
+            const selected = quotes[randomIndex];
+            document.getElementById('quote-text').textContent = `"${selected.text}"`;
+            document.getElementById('quote-author').textContent = `- ${selected.author}`;
+        }
+
+        // ----------------- Audio Synthesizer (Sound Effects) -----------------
+        // Safely creates custom synthesized beep sound using Web Audio API
+        function playBeepSound() {
+            try {
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                
+                // Beep 1 (Start Tone)
+                const osc1 = audioCtx.createOscillator();
+                const gain1 = audioCtx.createGain();
+                osc1.type = 'sine';
+                osc1.frequency.setValueAtTime(523.25, audioCtx.currentTime); // C5
+                gain1.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                gain1.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+                osc1.connect(gain1);
+                gain1.connect(audioCtx.destination);
+                osc1.start();
+                osc1.stop(audioCtx.currentTime + 0.35);
+
+                // Beep 2 (Slightly delayed for double-beep effect)
+                setTimeout(() => {
+                    const osc2 = audioCtx.createOscillator();
+                    const gain2 = audioCtx.createGain();
+                    osc2.type = 'sine';
+                    osc2.frequency.setValueAtTime(659.25, audioCtx.currentTime); // E5
+                    gain2.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                    gain2.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
+                    osc2.connect(gain2);
+                    gain2.connect(audioCtx.destination);
+                    osc2.start();
+                    osc2.stop(audioCtx.currentTime + 0.45);
+                }, 150);
+            } catch (e) {
+                console.log("Audio contexts not supported/interaction needed", e);
+            }
+        }
+
+        // ----------------- Focus Timer Logic -----------------
+        function setTimerMode(mode) {
+            if (isTimerRunning) {
+                if(!confirm('타이머가 가동 중입니다. 모드를 변경하고 초기화하시겠습니까?')) {
+                    return;
+                }
+                clearInterval(timerInterval);
+                isTimerRunning = false;
+                setPlayBtnActive(false);
+            }
+            
+            timerMode = mode;
+            
+            // Styling Active mode button
+            const focusBtn = document.getElementById('mode-focus');
+            const breakBtn = document.getElementById('mode-break');
+            
+            if (mode === 'focus') {
+                focusBtn.className = "px-3 py-1 text-xs rounded-lg bg-indigo-600 text-white font-medium transition-all";
+                breakBtn.className = "px-3 py-1 text-xs rounded-lg text-slate-400 hover:text-slate-200 font-medium transition-all";
+                timerSeconds = 25 * 60;
+                document.getElementById('timer-status-text').textContent = "집중하세요";
+            } else {
+                breakBtn.className = "px-3 py-1 text-xs rounded-lg bg-emerald-600 text-white font-medium transition-all";
+                focusBtn.className = "px-3 py-1 text-xs rounded-lg text-slate-400 hover:text-slate-200 font-medium transition-all";
+                timerSeconds = 5 * 60;
+                document.getElementById('timer-status-text').textContent = "휴식하세요";
+            }
+            
+            updateTimerDisplay();
+        }
+
+        function updateTimerDisplay() {
+            const minutes = Math.floor(timerSeconds / 60);
+            const seconds = timerSeconds % 60;
+            document.getElementById('timer-time').textContent = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+            
+            // Circle Progress Dash Offset
+            const circle = document.getElementById('timer-progress');
+            const maxSeconds = timerMode === 'focus' ? 25 * 60 : 5 * 60;
+            const percentage = timerSeconds / maxSeconds;
+            const perimeter = 2 * Math.PI * 80; // r = 80
+            circle.style.strokeDashoffset = perimeter * (1 - percentage);
+            
+            // Adjust Stroke Color depending on mode
+            if (timerMode === 'focus') {
+                circle.setAttribute('stroke', '#6366f1'); // Indigo
+            } else {
+                circle.setAttribute('stroke', '#10b981'); // Emerald
+            }
+        }
+
+        function toggleTimer() {
+            if (isTimerRunning) {
+                // Pause Timer
+                clearInterval(timerInterval);
+                isTimerRunning = false;
+                setPlayBtnActive(false);
+                showToast("타이머가 일시 정지되었습니다.", "info");
+            } else {
+                // Start Timer
+                isTimerRunning = true;
+                setPlayBtnActive(true);
+                showToast(timerMode === 'focus' ? "오늘의 집중을 시작합니다!" : "달콤한 휴식을 즐겨보세요.", "success");
+                
+                timerInterval = setInterval(() => {
+                    if (timerSeconds > 0) {
+                        timerSeconds--;
+                        updateTimerDisplay();
+                    } else {
+                        // Timer Complete
+                        clearInterval(timerInterval);
+                        isTimerRunning = false;
+                        setPlayBtnActive(false);
+                        playBeepSound();
+                        
+                        if (timerMode === 'focus') {
+                            showToast("축하합니다! 포커스 타임을 완료했습니다. 잠시 쉬어 가세요.", "success");
+                            setTimerMode('break');
+                        } else {
+                            showToast("휴식이 완료되었습니다. 다시 집중할 시간입니다!", "info");
+                            setTimerMode('focus');
+                        }
+                    }
+                }, 1000);
+            }
+        }
+
+        function resetTimer() {
+            clearInterval(timerInterval);
+            isTimerRunning = false;
+            setPlayBtnActive(false);
+            
+            if (timerMode === 'focus') {
+                timerSeconds = 25 * 60;
+            } else {
+                timerSeconds = 5 * 60;
+            }
+            
+            updateTimerDisplay();
+            showToast("타이머가 재설정되었습니다.", "info");
+        }
+
+        function setPlayBtnActive(active) {
+            const playText = document.getElementById('text-timer-play');
+            const playIcon = document.getElementById('icon-timer-play');
+            const btn = document.getElementById('btn-timer-toggle');
+
+            if (active) {
+                playText.textContent = "타이머 정지";
+                btn.className = "flex-grow py-3 bg-rose-600 hover:bg-rose-500 active:scale-95 text-white rounded-xl font-medium shadow-lg shadow-rose-600/20 transition-all flex items-center justify-center gap-2";
+                playIcon.setAttribute('data-lucide', 'pause');
+            } else {
+                playText.textContent = "타이머 시작";
+                btn.className = "flex-grow py-3 bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white rounded-xl font-medium shadow-lg shadow-indigo-600/20 transition-all flex items-center justify-center gap-2";
+                playIcon.setAttribute('data-lucide', 'play');
+            }
+            lucide.createIcons();
+        }
+
+        // ----------------- To-Do List Logic -----------------
+        function loadTasks() {
+            const stored = localStorage.getItem('focus_tasks');
+            if (stored) {
+                tasks = JSON.parse(stored);
+            } else {
+                tasks = [
+                    { id: Date.now(), text: "물 한 잔 마시기 💧", completed: false },
+                    { id: Date.now() + 1, text: "메모로 일간 계획 구체화하기 📝", completed: false },
+                    { id: Date.now() + 2, text: "중요한 기획서 및 업무 몰입하기 🚀", completed: true }
+                ];
+                saveTasksToStorage();
+            }
+        }
+
+        function saveTasksToStorage() {
+            localStorage.setItem('focus_tasks', JSON.stringify(tasks));
+        }
+
+        function addTask(event) {
+            event.preventDefault();
+            const input = document.getElementById('task-input');
+            const val = input.value.trim();
+            if (!val) return;
+
+            const newTask = {
+                id: Date.now(),
+                text: val,
+                completed: false
+            };
+
+            tasks.push(newTask);
+            saveTasksToStorage();
+            input.value = '';
+            
+            renderTasks();
+            showToast("할 일이 성공적으로 추가되었습니다.", "success");
+        }
+
+        function toggleTaskComplete(id) {
+            tasks = tasks.map(task => {
+                if (task.id === id) {
+                    const nextState = !task.completed;
+                    if(nextState) {
+                        showToast(`"${task.text}" 완료! 축하해요 🌟`, "success");
+                    }
+                    return { ...task, completed: nextState };
+                }
+                return task;
+            });
+            saveTasksToStorage();
+            renderTasks();
+        }
+
+        function deleteTask(id) {
+            tasks = tasks.filter(task => task.id !== id);
+            saveTasksToStorage();
+            renderTasks();
+            showToast("할 일이 삭제되었습니다.", "info");
+        }
+
+        function clearCompletedTasks() {
+            const beforeCount = tasks.length;
+            tasks = tasks.filter(task => !task.completed);
+            const deletedCount = beforeCount - tasks.length;
+            
+            if (deletedCount === 0) {
+                showToast("삭제할 완료된 할 일이 없습니다.", "info");
+                return;
+            }
+            
+            saveTasksToStorage();
+            renderTasks();
+            showToast(`${deletedCount}개의 완료된 할 일을 일괄 삭제했습니다.`, "success");
+        }
+
+        function filterTasks(filter) {
+            currentFilter = filter;
+            
+            // Style active filter button
+            const allBtn = document.getElementById('filter-all');
+            const activeBtn = document.getElementById('filter-active');
+            const completedBtn = document.getElementById('filter-completed');
+            
+            allBtn.className = "px-3 py-1.5 text-xs rounded-lg text-slate-400 hover:text-slate-200 font-medium transition-all";
+            activeBtn.className = "px-3 py-1.5 text-xs rounded-lg text-slate-400 hover:text-slate-200 font-medium transition-all";
+            completedBtn.className = "px-3 py-1.5 text-xs rounded-lg text-slate-400 hover:text-slate-200 font-medium transition-all";
+
+            if (filter === 'all') {
+                allBtn.className = "px-3 py-1.5 text-xs rounded-lg bg-indigo-600 text-white font-medium transition-all";
+            } else if (filter === 'active') {
+                activeBtn.className = "px-3 py-1.5 text-xs rounded-lg bg-indigo-600 text-white font-medium transition-all";
+            } else {
+                completedBtn.className = "px-3 py-1.5 text-xs rounded-lg bg-indigo-600 text-white font-medium transition-all";
+            }
+
+            renderTasks();
+        }
+
+        function renderTasks() {
+            const listContainer = document.getElementById('task-list');
+            const emptyState = document.getElementById('empty-state');
+            listContainer.innerHTML = '';
+
+            // Filter calculation
+            const filtered = tasks.filter(task => {
+                if (currentFilter === 'active') return !task.completed;
+                if (currentFilter === 'completed') return task.completed;
+                return true;
+            });
+
+            // Toggle Empty State view
+            if (filtered.length === 0) {
+                emptyState.style.display = 'flex';
+            } else {
+                emptyState.style.display = 'none';
+            }
+
+            filtered.forEach(task => {
+                const li = document.createElement('li');
+                li.className = `flex items-center justify-between p-4 rounded-2xl border transition-all duration-300 ${task.completed ? 'bg-slate-900/40 border-slate-800/60 opacity-60' : 'bg-slate-850 border-slate-700/40 hover:border-indigo-500/30'}`;
+
+                li.innerHTML = `
+                    <div class="flex items-center gap-3 flex-grow cursor-pointer" onclick="toggleTaskComplete(${task.id})">
+                        <button class="w-5 h-5 rounded-md border flex items-center justify-center transition-all ${task.completed ? 'bg-indigo-600 border-indigo-600 text-white' : 'border-slate-500 hover:border-indigo-400'}">
+                            ${task.completed ? '<i data-lucide="check" class="w-3.5 h-3.5"></i>' : ''}
+                        </button>
+                        <span class="text-sm select-none ${task.completed ? 'line-through text-slate-500' : 'text-slate-200'}">${task.text}</span>
+                    </div>
+                    <button onclick="deleteTask(${task.id}); event.stopPropagation();" class="p-1.5 hover:bg-slate-800 rounded-lg text-slate-400 hover:text-rose-400 transition-all">
+                        <i data-lucide="trash" class="w-4 h-4"></i>
+                    </button>
+                `;
+                listContainer.appendChild(li);
+            });
+
+            // Update Statistics
+            const total = tasks.length;
+            const completed = tasks.filter(t => t.completed).length;
+            const percent = total === 0 ? 0 : Math.round((completed / total) * 100);
+
+            document.getElementById('progress-percent').textContent = `${percent}% 완료 (${completed}/${total})`;
+            document.getElementById('progress-bar').style.width = `${percent}%`;
+            document.getElementById('items-left-count').textContent = `${total - completed}개의 할 일이 남아있습니다`;
+
+            // Refresh Lucide Icons in elements dynamically injected
+            lucide.createIcons();
+        }
+
+        // ----------------- Mood & Journal Logic -----------------
+        function selectMood(mood) {
+            activeMood = mood;
+            
+            // Highlight Mood Button
+            const moods = ['happy', 'calm', 'tired', 'sad', 'stressed'];
+            moods.forEach(m => {
+                const btn = document.getElementById(`mood-${m}`);
+                if (m === mood) {
+                    btn.className = "flex flex-col items-center gap-1 p-2 rounded-2xl bg-indigo-500/20 border-2 border-indigo-500 hover:bg-indigo-500/30 scale-105 transition-all shadow-md shadow-indigo-500/10";
+                } else {
+                    btn.className = "flex flex-col items-center gap-1 p-2 rounded-2xl bg-slate-800/40 border-2 border-transparent hover:bg-slate-800 hover:scale-105 transition-all";
+                }
+            });
+
+            saveMoodAndJournal();
+            showToast("오늘의 기분이 반영되었습니다.", "success");
+        }
+
+        function saveJournal() {
+            const text = document.getElementById('daily-journal').value;
+            localStorage.setItem('focus_journal', text);
+            showToast("일지가 로컬 기기에 안전하게 저장되었습니다.", "success");
+        }
+
+        function saveMoodAndJournal() {
+            localStorage.setItem('focus_mood', activeMood);
+        }
+
+        function loadMoodAndJournal() {
+            const savedMood = localStorage.getItem('focus_mood');
+            if (savedMood) {
+                selectMood(savedMood);
+            }
+            const savedJournal = localStorage.getItem('focus_journal');
+            if (savedJournal) {
+                document.getElementById('daily-journal').value = savedJournal;
+            }
+        }
+
+        // ----------------- Customizable Toast Notification -----------------
+        function showToast(message, type = "success") {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const bgClass = type === "success" ? "bg-emerald-950 border-emerald-500/50 text-emerald-200" : "bg-indigo-950 border-indigo-500/50 text-indigo-200";
+            const icon = type === "success" ? "check-circle" : "info";
+
+            toast.className = `flex items-center gap-3 px-4 py-3 rounded-2xl border ${bgClass} shadow-xl animate-fade-in transition-all duration-300 transform translate-y-2 opacity-0`;
+            toast.innerHTML = `
+                <i data-lucide="${icon}" class="w-4 h-4 flex-shrink-0"></i>
+                <span class="text-xs font-medium">${message}</span>
+            `;
+
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            // Trigger Transition animate
+            setTimeout(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            }, 10);
+
+            // Toast dismissal
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-[-10px]');
+                setTimeout(() => {
+                    toast.remove();
+                }, 300);
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
